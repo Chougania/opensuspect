@@ -27,20 +27,6 @@ func _ready() -> void:
 	get_tree().connect("connected_to_server", self, "connectedOK")
 	get_tree().connect("connection_failed", self, "connectedFail")
 	get_tree().connect("server_disconnected", self, "disconnectedFromServer")
-	_startDedicatedFromCommandLine()
-
-func _startDedicatedFromCommandLine() -> void:
-	var args: PoolStringArray = OS.get_cmdline_args()
-	if not args.has("--incognito-server"):
-		return
-	var port: int = 46690
-	var name: String = "INCOGNITO Dedicated Server"
-	for arg in args:
-		if arg.begins_with("--port="):
-			port = int(arg.substr(7, arg.length() - 7))
-		elif arg.begins_with("--name="):
-			name = arg.substr(7, arg.length() - 7)
-	call_deferred("createDedicated", port, name)
 
 func _process(delta: float) -> void:
 	if not TransitionHandler.isPlaying():
