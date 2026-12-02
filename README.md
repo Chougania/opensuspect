@@ -75,3 +75,6 @@ Example command on a Linux server (UDP port 46690):
 ```
 
 Clients choose **Create Game** and enter `server-address:46690`; **Join Game** uses the same address format. The server requires the matching Linux export of the project and the UDP port must be reachable by clients. The repository currently defines an x86_64 Linux export preset. A Raspberry Pi 5 running 64-bit Debian is ARM64, so export it with a matching ARM64 Godot 3 template/build before running it there; the ENet/GDScript server code itself is platform-independent.
+
+
+**Current scope:** this dedicated server hosts one shared game session/lobby. Separate simultaneous private rooms per lobby owner are not implemented in this first networking pass.
