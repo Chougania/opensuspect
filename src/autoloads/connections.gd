@@ -239,12 +239,9 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	print_debug("new player joined ", newPlayerName)
 	## Verify sender and save data
 	var senderId: int = get_tree().get_rpc_sender_id()
-	if not isDedicatedServer() or not listConnections.has(senderId):
+	if not isDedicatedServer() or senderId <= 1:
 		return
-	if not listConnections.has(senderId):
-		listConnections[senderId] = newPlayerName
-	else:
-		listConnections[senderId] = newPlayerName
+	listConnections[senderId] = newPlayerName
 	if lobbyOwnerId == -1:
 		lobbyOwnerId = senderId
 	rpc("setLobbyOwner", lobbyOwnerId)
