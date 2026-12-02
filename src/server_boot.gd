@@ -36,5 +36,7 @@ func _start_dedicated_server(args: PoolStringArray) -> void:
 
 func _start_client() -> void:
 	var menu: Node = load(CLIENT_MENU_SCENE).instance()
-	get_tree().get_root().add_child(menu)
+	var root: Viewport = get_tree().get_root()
+	root.add_child(menu)
 	get_tree().set_current_scene(menu)
+	queue_free()
