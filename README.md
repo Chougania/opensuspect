@@ -71,7 +71,7 @@ The game can be hosted by a separate Godot dedicated-server process. The player 
 Example command on a Linux server (UDP port 46690):
 
 ```bash
-./INCOGNITO.x86_64 --no-window --incognito-server --port=46690 --name=INCOGNITO
+./server.x86_64 --no-window --incognito-server --port=46690 --name=INCOGNITO
 ```
 
-Clients choose **Create Game** and enter `server-address:46690`; **Join Game** uses the same address format. The server requires the matching Linux export of the project and the UDP port must be reachable by clients.
+Clients choose **Create Game** and enter `server-address:46690`; **Join Game** uses the same address format. The server requires the matching Linux export of the project and the UDP port must be reachable by clients. The repository currently defines an x86_64 Linux export preset. A Raspberry Pi 5 running 64-bit Debian is ARM64, so export it with a matching ARM64 Godot 3 template/build before running it there; the ENet/GDScript server code itself is platform-independent.
