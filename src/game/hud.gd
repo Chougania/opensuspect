@@ -20,10 +20,7 @@ var itemUse: Array = []
 
 # Called when the node enters the scene tree for the first time.
 func _ready():
-	if Connections.isServer():
-		showStartButton()
-	else:
-		showStartButton(false)
+	showStartButton(Connections.isLobbyOwner())
 	TransitionHandler.gameScene.setHudNode(self)
 	TransitionHandler.gameScene.connect("abilityAssigned", self, "addAbility")
 	TransitionHandler.gameScene.connect("clearAbilities", self, "clearAbilities")
@@ -33,17 +30,14 @@ func showStartButton(buttonShow: bool = true) -> void:
 	gameStartButton.visible = buttonShow
 
 func _on_GameStart_pressed() -> void:
-	if not Connections.isServer():
-		assert(false, "Unreachable")
-	## Change the map
-	TransitionHandler.changeMap()
-	## Change button text
+	if not Connections.isLobbyOwner():
+		return
+	## Ask the dedicated server to change the lobby/game state.
 	if TransitionHandler.getCurrentState() == TransitionHandler.States.LOBBY:
-		gameStartButton.text = "Start game"
-	elif TransitionHandler.getCurrentState() == TransitionHandler.States.ASSIGNMENT:
 		gameStartButton.text = "Back to lobby"
-	else:
-		assert(false, "Unreachable")
+	elif TransitionHandler.getCurrentState() == TransitionHandler.States.MAP:
+		gameStartButton.text = "Start game"
+	Connections.requestLobbyAction()
 
 func addAbility(buttontext: String, abilityResource: Ability) -> void:
 	var newButton: Node = abilityResource.createAbilityHudNode()
