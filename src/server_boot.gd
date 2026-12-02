@@ -5,7 +5,7 @@ const DEFAULT_SERVER_PORT: int = 46690
 const DEFAULT_SERVER_NAME: String = "INCOGNITO"
 
 func _ready() -> void:
-	var args: PoolStringArray = OS.get_cmdline_user_args()
+	var args: PoolStringArray = OS.get_cmdline_args()
 	if args.has("--incognito-server"):
 		_start_dedicated_server(args)
 	else:
