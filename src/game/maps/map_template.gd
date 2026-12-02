@@ -9,7 +9,8 @@ var hudNode: Control = null
 
 func _ready():
 	teamsRolesResource.init()
-	playerCamera.make_current()
+	if not Connections.isDedicatedServer():
+		playerCamera.make_current()
 
 func setHudNode(newHudNode: Control):
 	assert(hudNode == null, "This should only be set once")
@@ -19,4 +20,5 @@ func taskInteract(interactArea: Area2D, action: String) -> void:
 	assert(interactArea in taskNodes.interactAreas, "Task interact area not registered to task?")
 	var taskRes: Resource # TaskResource
 	taskRes = taskNodes.interactAreas[interactArea]
-	hudNode.taskInteract(taskRes, action)
+	if hudNode != null and not Connections.isDedicatedServer():
+		hudNode.taskInteract(taskRes, action)
