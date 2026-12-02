@@ -48,7 +48,7 @@ func overlay(path: String, attachedResource: Resource = null) -> void:
 		_showLoaded(path, attachedResource) # Show the scene if it has already been loaded
 	else:
 		call_deferred("_deferredOverlay", path, true, attachedResource) # Otherwise load the scene
-	if path != sceneOrder.back():
+	if sceneOrder.empty() or path != sceneOrder.back():
 		sceneOrder.append(path) # Add the path to sceneOrder if it isn't already there
 
 # Preload a child scene to the base scene, but don't show it
@@ -78,12 +78,17 @@ func setBase(scene: Node, lowest: String) -> void:
 
 # Switch back to the previous scene
 func back() -> void:
+	if sceneOrder.empty():
+		if baseScene != null and baseScene.has_method("_onBack"):
+			baseScene.call("_onBack")
+		return
 	var index = sceneOrder.size() - 1
 	if index > 0:
 		sceneOrder.remove(index)
-		overlay(sceneOrder.back())
+		if not sceneOrder.empty():
+			overlay(sceneOrder.back())
 	else:
-		if baseScene.has_method("_onBack"):
+		if baseScene != null and baseScene.has_method("_onBack"):
 			baseScene.call("_onBack")
 
 # --Private Functions--
