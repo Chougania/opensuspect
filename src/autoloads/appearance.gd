@@ -39,8 +39,8 @@ var colorMapDir: Dictionary = {
 	"Color Maps": "res://game/character/assets/colormaps"
 }
 
-# Set the list of colormaps from the color map directory
-onready var colorShaders = Resources.list(colorMapDir, extensions)
+# Loaded only by graphical clients. A dedicated server does not need textures.
+var colorShaders: Dictionary = {}
 
 # Define which body parts work with which customizable parts
 var groupCustomization = {
@@ -55,7 +55,14 @@ var groupCustomization = {
 # Color co-ordinates constant
 const COLOR_XY = 500
 
-func _ready():
+func _ready() -> void:
+	# Autoloads are initialized before the main scene, so detect server mode here.
+	if OS.get_cmdline_user_args().has("--incognito-server"):
+		print("INCOGNITO: skipping client appearance assets on dedicated server")
+		return
+
+	colorShaders = Resources.list(colorMapDir, extensions)
+
 	var assetList: Dictionary
 	for group in groupCustomization:
 		for partName in groupCustomization[group]:
@@ -92,37 +99,37 @@ func setOutfitPart(selectedItem: String, partName: String) -> void:
 # Set the color of a shader from a position
 func setColorFromPos(shader: String, colorMap: String, position: Vector2) -> void:
 	var colors = currentColors
-	var color = getColorFromPos(colorMap, position) ## Get color from position on colormap
+	var color = getColorFromPos(colorMap, position) ## Gets color from position on colormap
 	colors[shader] = _setColorInfo(color, position) ## Sets color info
 	setConfig(currentOutfit, colors) ## Sets custom outfit
 
-# Get a color from a position on a color map
+# Get the color from a color map
 func getColorFromPos(path: String, position: Vector2) -> Color:
-	var color = _colorFromMapXY(path, position)
-	return(color)
+	return _colorFromMapXY(path, position)
 
 # Randomize configuration
 func randomizeConfig() -> void:
-	customOutfit = false ## Set customOutfit to [FALSE]
-	setConfig(_randomOutfit(), _randomColors()) ## Set random appearance
+	customOutfit = false
+	setConfig(_randomOutfit(), _randomColors())
 
 func randomizeIfUnset() -> void:
 	if not hasConfig:
 		randomizeConfig()
 		hasConfig = true
 
-# Get a color from a position on a color map, adjusting for scale
+# Get the color from a color map, adjusting for scale
 func colorFromMapPos(path: String, position: Vector2, scale: Vector2) -> Color:
 	var xPos = position.x / scale.x
 	var yPos = position.y / scale.y
-	var color = _colorFromMapXY(path, Vector2(xPos, yPos))
-	return(color)
+	return _colorFromMapXY(path, Vector2(xPos, yPos))
 
 # --Private Functions--
 func _randomPart(partName: String) -> String:
-	var maxInt = customOptions[partName].size() # Get the size of the array
-	var randInt = randi() % maxInt # Select a number between 0 and the size of maxInt
-	return customOptions[partName][randInt]
+	var options: Array = customOptions.get(partName, [])
+	if options.empty():
+		return ""
+	var randInt = randi() % options.size()
+	return options[randInt]
 
 # Create a random outfit for the character
 func _randomOutfit() -> Dictionary:
@@ -133,38 +140,41 @@ func _randomOutfit() -> Dictionary:
 
 func _randomColors() -> Dictionary:
 	var colors: Dictionary = {}
-	for shader in colorShaders["Color Maps"]:
+	for shader in colorShaders.get("Color Maps", {}):
 		var shaderName: String = colorShaders["Color Maps"][shader]["name"]
-		## Random position on colormap
-		var randX = randi() % COLOR_XY # Random X Position
-		var randY = randi() % COLOR_XY # Random Y Position
+		var randX = randi() % COLOR_XY
+		var randY = randi() % COLOR_XY
 		var position = Vector2(randX, randY)
-		## Get the color from position
 		var randColor = _colorFromMapXY(colorShaders["Color Maps"][shader]["path"], position)
 		colors[shaderName] = _setColorInfo(randColor, Vector2(randX, randY))
-	return(colors)
+	return colors
 
 # Creates a dictionary setting up the colors for the shader
 func _setColorInfo(color: Color, position: Vector2) -> Dictionary:
-	## Creates a dictionary of color info
 	var colorInfo: Dictionary = {}
 	colorInfo["Red"] = color.r
 	colorInfo["Green"] = color.g
 	colorInfo["Blue"] = color.b
 	colorInfo["XPos"] = position.x
 	colorInfo["YPos"] = position.y
-	return(colorInfo)
+	return colorInfo
 
 # Returns the color from the given color map, at the given relative co-ordinates
 func _colorFromMapXY(colorMapPath: String, relPos: Vector2) -> Color:
-	var colorMap = load(colorMapPath).get_data() ## Loads the color map from given path
-	## Normalize coordinates
-	var maxX = colorMap.get_width() # Get width of the color map
-	var maxY = colorMap.get_height() # Get height of the color map
-	var x = int(float(relPos.x) / COLOR_XY * maxX) # Sets the x position
-	var y = int(float(relPos.y) / COLOR_XY * maxY) # Sets the y position
-	## Reads color of pixel
-	colorMap.lock() # locks the color map for access
-	var color = colorMap.get_pixel(x, y) # Gets the color of the pixel at the co-ordinates
-	colorMap.unlock() # unlocks the color map
-	return(color) # Returns the given color
+	var texture = load(colorMapPath)
+	if texture == null:
+		push_error("INCOGNITO: unable to load color map: " + colorMapPath)
+		return Color()
+	var colorMap = texture.get_data()
+	if colorMap == null:
+		return Color()
+	var maxX = colorMap.get_width()
+	var maxY = colorMap.get_height()
+	if maxX <= 0 or maxY <= 0:
+		return Color()
+	var x = clamp(int(float(relPos.x) / COLOR_XY * maxX), 0, maxX - 1)
+	var y = clamp(int(float(relPos.y) / COLOR_XY * maxY), 0, maxY - 1)
+	colorMap.lock()
+	var color = colorMap.get_pixel(x, y)
+	colorMap.unlock()
+	return color
