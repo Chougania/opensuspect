@@ -118,7 +118,7 @@ _global_script_class_icons={
 
 config/name="INCOGNITO"
 config/description="Free software implementation of a social deduction game."
-run/main_scene="res://ui_elements/menu_base.tscn"
+run/main_scene="res://server_boot.tscn"
 boot_splash/image="res://bootsplash.png"
 config/icon="res://icon.png"
 
