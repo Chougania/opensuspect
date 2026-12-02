@@ -86,13 +86,18 @@ func createGame() -> void:
 	## Get data from UI
 	var nameField: LineEdit = $Create/Name
 	var portField: LineEdit = $Create/Port
-	var port: int = int(portField.text)
-	var name: String = nameField.text
-	## Empty playername rejected
-	if name == "":
+	var address: String = portField.text.strip_edges()
+	var port: int = 46690
+	var cut_pos: int = address.find(":")
+	if cut_pos != -1:
+		port = int(address.right(cut_pos))
+		address = address.left(cut_pos)
+	var name: String = nameField.text.strip_edges()
+	## Empty address or playername rejected
+	if address == "" or name == "" or port < 1 or port > 65535:
 		return
-	## Create a game
-	Connections.createGame(port, name)
+	## Create a remote lobby on the dedicated server
+	Connections.createGame(address, port, name)
 
 func createDedicated() -> void:
 	## Get data from UI
