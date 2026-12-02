@@ -262,6 +262,8 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	var characterRes: CharacterResource
 	characterRes = Characters.createCharacter(senderId, newPlayerName)
 	gameScene.addCharacter(characterRes)
+	## Refresh lobby roles after every new player joins.
+	gameScene.teamRoleAssignment(true)
 
 func connectedNewPlayer(id: int) -> void:
 	if len(listConnections) >= MAX_PLAYERS:
