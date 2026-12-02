@@ -35,14 +35,18 @@ func gameLoaded(newGameScene: Node2D) -> void:
 		gameScene.addCharacter(characterRes)
 
 func loadGameScene() -> void:
-	## Switch to game scene and load HUD
+	## Dedicated servers load the simulation without graphical UI.
 	currentState = States.WAITING
-	Scenes.switchBase("res://game/game.tscn", "res://game/hud.tscn")
+	if Connections.isDedicatedServer():
+		Scenes.switchBase("res://game/game.tscn", "res://game/game.tscn")
+	else:
+		Scenes.switchBase("res://game/game.tscn", "res://game/hud.tscn")
 
 func gameStarted() -> void:
 	print_debug("Game started")
 	currentState = States.MAP
-	Scenes.back()
+	if not Connections.isDedicatedServer():
+		Scenes.back()
 
 func previouslyConnectedDataReceived() -> void:
 	print_debug("Received data for currently connected all players")
@@ -67,7 +71,7 @@ puppetsync func enterLobby() -> void:
 		## Switch to Lobby state
 		currentState = States.LOBBY
 	## If server, assign roles
-	if Connections.isServer():
+	if Connections.isServer() and not Characters.getCharacterKeys().empty():
 		gameScene.teamRoleAssignment(true)
 
 func getCurrentState() -> int:
