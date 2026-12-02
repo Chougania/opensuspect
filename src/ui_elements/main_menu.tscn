@@ -124,7 +124,7 @@ margin_bottom = 84.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme = ExtResource( 1 )
-text = "Host"
+text = "Create lobby"
 
 [node name="QuitButton" type="Button" parent="MainMenu/PositionMenu/Menu/HBox"]
 margin_left = 225.0
@@ -231,7 +231,8 @@ margin_top = 204.0
 margin_right = 527.0
 margin_bottom = 298.0
 theme = ExtResource( 1 )
-text = "46690"
+placeholder_text = "Dedicated server address:port"
+text = "127.0.0.1:46690"
 
 [node name="HBoxContainer" type="HBoxContainer" parent="Create"]
 margin_top = 314.0
@@ -338,7 +339,7 @@ margin_top = 21.0
 margin_right = 260.0
 margin_bottom = 63.0
 theme = ExtResource( 4 )
-text = "OpenSuspect Pre-Alpha"
+text = "INCOGNITO"
 __meta__ = {
 "_edit_use_anchors_": false
 }
