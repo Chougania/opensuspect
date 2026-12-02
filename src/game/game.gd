@@ -30,7 +30,7 @@ func _ready() -> void:
 	TransitionHandler.gameLoaded(self)
 
 func _physics_process(delta: float) -> void:
-	if not TransitionHandler.isPlaying():
+	if Connections.isDedicatedServer() or not TransitionHandler.isPlaying():
 		return
 	var myCharacterRes: CharacterResource
 	myCharacterRes = Characters.getMyCharacterResource()
@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 			otherCharacter.getCorpseNode().fadeInOut(otherVisible)
 
 func _process(delta: float) -> void:
-	if not TransitionHandler.isPlaying():
+	if Connections.isDedicatedServer() or not TransitionHandler.isPlaying():
 		return
 	var myCharacterRes: CharacterResource
 	myCharacterRes = Characters.getMyCharacterResource()
@@ -112,7 +112,8 @@ func loadMap(mapName: String) -> void:
 	## Load map and place it on scene tree
 	var mapPath: String = "res://game/maps/" + mapName + "/" + mapName + ".tscn"
 	actualMap = ResourceLoader.load(mapPath).instance()
-	actualMap.setHudNode(hudNode)
+	if hudNode != null:
+		actualMap.setHudNode(hudNode)
 	actualMapName = mapName
 	mapNode.add_child(actualMap)
 	## Save spawn positions from the map
@@ -132,7 +133,8 @@ func loadMap(mapName: String) -> void:
 	## Spawn characters at spawn points
 	spawnAllCharacters()
 	## Request server for character data
-	Characters.requestCharacterCustomizations()
+	if Connections.isClient():
+		Characters.requestCharacterCustomizations()
 	if hudNode != null and not Connections.isDedicatedServer():
 		hudNode.refreshItemButtons()
 		if len(meetingPosList) == 0:
@@ -164,6 +166,9 @@ func spawnAllCharacters() -> void:
 		spawnCharacter(allChars[character]) ## Set spawn position
 
 func spawnCharacter(character: CharacterResource) -> void:
+	if spawnList.empty():
+		printerr("INCOGNITO: map has no spawn positions")
+		return
 	## Spawn character at next spawn position
 	character.spawn(spawnList[spawnCounter])
 	## Step spawn position counter
@@ -207,7 +212,8 @@ func abilityActivate(parameters: Dictionary) -> void:
 	rpc_id(1, "abilityActServer", parameters)
 
 func itemInteract(itemRes: ItemResource, action: String) -> void:
-	hudNode.itemInteract(itemRes, action)
+	if hudNode != null and not Connections.isDedicatedServer():
+		hudNode.itemInteract(itemRes, action)
 
 func itemPickUpAttempt(itemId: int) -> void:
 	rpc_id(1, "itemPickUpServer", itemId)
@@ -247,7 +253,8 @@ puppetsync func killCharacter(id: int) -> void:
 				characterRes.getCharacterNode().fadeInOut(true)
 			else:
 				characterRes.becomeGhost(characterRes.getPosition())
-		hudNode.showMeetingButton(false)
+		if hudNode != null:
+			hudNode.showMeetingButton(false)
 	var seeGhosts: bool = (
 		Connections.isDedicatedServer() or
 		not Characters.getMyCharacterResource().isAlive()
@@ -257,6 +264,10 @@ puppetsync func killCharacter(id: int) -> void:
 puppet func receiveTeamsRoles(newRoles: Dictionary, isLobby: bool) -> void:
 	var teamsRolesRes: TeamsRolesTemplate = actualMap.teamsRolesResource
 	roles = newRoles
+	if Connections.isDedicatedServer():
+		visibleRoles = newRoles
+		setTeamsRolesOnCharacter(visibleRoles)
+		return
 	var id: int = get_tree().get_network_unique_id()
 	var myTeam: String = newRoles[id]["team"]
 	var myRole: String = newRoles[id]["role"]
@@ -265,8 +276,11 @@ puppet func receiveTeamsRoles(newRoles: Dictionary, isLobby: bool) -> void:
 	setTeamsRolesOnCharacter(visibleRoles)
 	emit_signal("clearAbilities")
 	if not isLobby:
-		emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
-		roleScreenTimeout.start()
+		if Connections.isDedicatedServer():
+			TransitionHandler.gameStarted()
+		else:
+			emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
+			roleScreenTimeout.start()
 
 puppet func receiveAbility(newAbilityName: String) -> void:
 	var teamsRolesRes: TeamsRolesTemplate = actualMap.teamsRolesResource
@@ -288,7 +302,7 @@ puppetsync func itemPickUpClient(characterId: int, itemId: int) -> void:
 	var characterRes: CharacterResource = Characters.getCharacterResource(characterId)
 	var itemRes: ItemResource = Items.getItemResource(itemId)
 	characterRes.pickUpItem(itemRes)
-	if characterId == get_tree().get_network_unique_id():
+	if characterId == get_tree().get_network_unique_id() and hudNode != null:
 		hudNode.hidePickUpButtons()
 		hudNode.refreshItemButtons()
 
@@ -296,14 +310,14 @@ puppetsync func itemDropClient(characterId: int, itemId: int) -> void:
 	var characterRes: CharacterResource = Characters.getCharacterResource(characterId)
 	var itemRes: ItemResource = Items.getItemResource(itemId)
 	characterRes.dropItem(itemRes)
-	if characterId == get_tree().get_network_unique_id():
+	if characterId == get_tree().get_network_unique_id() and hudNode != null:
 		hudNode.refreshItemButtons()
 		hudNode.refreshPickUpButtons()
 
 puppetsync func itemActivateClient(itemId: int, abilityName: String, properties: Dictionary) -> void:
 	var itemRes: ItemResource = Items.getItemResource(itemId)
 	itemRes.activate(abilityName, properties)
-	if itemRes.getHolder().getNetworkId() == get_tree().get_network_unique_id():
+	if itemRes.getHolder().getNetworkId() == get_tree().get_network_unique_id() and hudNode != null:
 		hudNode.refreshItemButtons()
 
 puppetsync func teleportCharacters(teleportList: Dictionary) -> void:
@@ -311,13 +325,19 @@ puppetsync func teleportCharacters(teleportList: Dictionary) -> void:
 		Characters.getCharacterResource(characterIndex).setPosition(teleportList[characterIndex])
 
 puppetsync func startMeeting() -> void:
-	if not Connections.isDedicatedServer():
-		Characters.getMyCharacterResource().setMeetingMode()
+	if Connections.isDedicatedServer():
+		return
+	var myCharacter: CharacterResource = Characters.getMyCharacterResource()
+	if myCharacter != null:
+		myCharacter.setMeetingMode()
 	Scenes.overlay("res://game/ui_elements/meeting_ui.tscn", actualMap.voteResource)
 
 puppetsync func endMeeting() -> void:
-	if not Connections.isDedicatedServer():
-		Characters.getMyCharacterResource().endMeetingMode()
+	if Connections.isDedicatedServer():
+		return
+	var myCharacter: CharacterResource = Characters.getMyCharacterResource()
+	if myCharacter != null:
+		myCharacter.endMeetingMode()
 	Scenes.back()
 
 # -- Server functions --
@@ -405,6 +425,9 @@ mastersync func callMeetingServer() -> void:
 	var callerId: int = get_tree().get_rpc_sender_id()
 	# TODO: do checks if the meeting can be called
 	if not Characters.getCharacterResource(callerId).isAlive():
+		return
+	if meetingPosList.empty():
+		printerr("INCOGNITO: this map has no meeting positions")
 		return
 	var meetingCounter = randi() % len(meetingPosList)
 	var charResources: Dictionary = Characters.getCharacterResources()
