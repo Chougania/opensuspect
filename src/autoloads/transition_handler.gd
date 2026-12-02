@@ -55,8 +55,9 @@ func previouslyConnectedDataReceived() -> void:
 puppetsync func startGame() -> void:
 	## Load game map (laboratory)
 	gameScene.loadMap("chemlab")
-	## Overlay role assignment scene
-	Scenes.overlay("res://game/role_assignment.tscn")
+	## Role assignment is a client-side screen; the server only calculates roles.
+	if not Connections.isDedicatedServer():
+		Scenes.overlay("res://game/role_assignment.tscn")
 	currentState = States.ASSIGNMENT
 	## If server, assign roles
 	if Connections.isServer():
