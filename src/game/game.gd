@@ -276,11 +276,8 @@ puppet func receiveTeamsRoles(newRoles: Dictionary, isLobby: bool) -> void:
 	setTeamsRolesOnCharacter(visibleRoles)
 	emit_signal("clearAbilities")
 	if not isLobby:
-		if Connections.isDedicatedServer():
-			TransitionHandler.gameStarted()
-		else:
-			emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
-			roleScreenTimeout.start()
+		emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
+		roleScreenTimeout.start()
 
 puppet func receiveAbility(newAbilityName: String) -> void:
 	var teamsRolesRes: TeamsRolesTemplate = actualMap.teamsRolesResource
@@ -375,8 +372,11 @@ func deferredTeamRoleAssignment(isLobby: bool) -> void:
 		visibleRoles = roles
 	setTeamsRolesOnCharacter(visibleRoles)
 	if not isLobby:
-		emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
-		roleScreenTimeout.start()
+		if Connections.isDedicatedServer():
+			TransitionHandler.gameStarted()
+		else:
+			emit_signal("teamsRolesAssigned", visibleRoles, rolesToShow)
+			roleScreenTimeout.start()
 
 remotesync func abilityActServer(parameters: Dictionary):
 	var abilityPlayer: int = get_tree().get_rpc_sender_id()
