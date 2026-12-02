@@ -16,12 +16,12 @@ func _ready() -> void:
 	zoom = Vector2.ONE * zoom_factor
 
 func _process(delta: float) -> void:
+	if Connections.isDedicatedServer():
+		return
 	#TODO: this is an obviously silly solution but couldn't come up with anything better atm.
 	# The player's _ready function takes over the camera around the time the characters spawn.
 	if not current:
 		current = true
-	if Connections.isDedicatedServer():
-		return
 	var player: KinematicBody2D = Characters.getMyCharacterNode()
 	if player == null:
 		return
