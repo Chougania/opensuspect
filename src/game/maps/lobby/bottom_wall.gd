@@ -1,14 +1,12 @@
 extends YSort
 
-onready var fade_trigger: Area2D = $FadeTrigger
-onready var players: YSort = get_tree().get_root().get_node("Main/players")
-onready var main_player: KinematicBody2D
-
 const fade_speed: float = 5.0
 var fading_in: bool
 var fading_out: bool
 
 func _process(delta: float) -> void:
+	if Connections.isDedicatedServer():
+		return
 	if fading_in:
 		modulate.a += delta * fade_speed
 		if modulate.a >= 1.0:
