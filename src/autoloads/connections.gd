@@ -114,7 +114,10 @@ func isConnectionType(type: int) -> bool:
 func joinGame(serverName: String, portNumber: int, playerName: String) -> void:
 	## Initialize Godot networking
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
-	peer.create_client(serverName, portNumber)
+	var error: int = peer.create_client(serverName, portNumber)
+	if error != OK:
+		printerr("INCOGNITO: unable to start client connection, error ", error)
+		return
 	get_tree().network_peer = peer
 	var id: int = get_tree().get_network_peer().get_unique_id()
 	## Save data in globals
@@ -224,7 +227,10 @@ func createDedicated(portNumber: int, srvName: String) -> void:
 	lobbyOwnerId = -1
 	## Initialize Godot networking
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
-	peer.create_server(portNumber, MAX_PLAYERS)
+	var error: int = peer.create_server(portNumber, MAX_PLAYERS)
+	if error != OK:
+		printerr("INCOGNITO: unable to start dedicated server, error ", error)
+		return
 	get_tree().network_peer = peer
 	get_tree().connect("network_peer_connected", self, "connectedNewPlayer")
 	get_tree().connect("network_peer_disconnected", self, "disconnectedPlayer")
