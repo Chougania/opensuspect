@@ -210,20 +210,37 @@ func createGame(serverAddress: String, portNumber: int, playerName: String) -> v
 	joinGame(serverAddress, portNumber, playerName)
 
 func createDedicated(portNumber: int, srvName: String) -> void:
-	lobbyOwnerId = -1
-	## Initialize Godot networking
+	if connectionType == ConnectionTypes.DEDICATED_SERVER:
+		printerr("INCOGNITO: dedicated server is already running")
+		return
+	if portNumber < 1 or portNumber > 65535:
+		printerr("INCOGNITO: invalid server port ", portNumber)
+		return
+
+	print("INCOGNITO: initializing dedicated server...")
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	var error: int = peer.create_server(portNumber, MAX_PLAYERS)
 	if error != OK:
 		printerr("INCOGNITO: unable to start dedicated server, error ", error)
 		return
+
 	get_tree().network_peer = peer
-	get_tree().connect("network_peer_connected", self, "connectedNewPlayer")
-	get_tree().connect("network_peer_disconnected", self, "disconnectedPlayer")
-	## Save data in globals
+	if not get_tree().is_connected("network_peer_connected", self, "connectedNewPlayer"):
+		get_tree().connect("network_peer_connected", self, "connectedNewPlayer")
+	if not get_tree().is_connected("network_peer_disconnected", self, "disconnectedPlayer"):
+		get_tree().connect("network_peer_disconnected", self, "disconnectedPlayer")
+
+	lobbyOwnerId = -1
 	connectionType = ConnectionTypes.DEDICATED_SERVER
 	serverName = srvName
-	## Load the game scene
+
+	print("----------------------------------------")
+	print("INCOGNITO SERVER STARTED")
+	print("Name: ", serverName)
+	print("Port: ", portNumber)
+	print("Maximum players: ", MAX_PLAYERS)
+	print("Network ID: ", get_tree().get_network_unique_id())
+	print("----------------------------------------")
 	TransitionHandler.loadGameScene()
 
 # Once the newly joined player sent us their data, that's when we send them all the data
