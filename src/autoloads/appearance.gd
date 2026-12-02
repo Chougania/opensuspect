@@ -57,7 +57,7 @@ const COLOR_XY = 500
 
 func _ready() -> void:
 	# Autoloads are initialized before the main scene, so detect server mode here.
-	if OS.get_cmdline_user_args().has("--incognito-server"):
+	if OS.get_cmdline_args().has("--incognito-server"):
 		print("INCOGNITO: skipping client appearance assets on dedicated server")
 		return
 
