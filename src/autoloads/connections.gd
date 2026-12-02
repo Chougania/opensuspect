@@ -11,7 +11,8 @@ var connectionType: int = ConnectionTypes.LOCAL setget toss, getConnectionType
 var myName: String = "" setget toss, getMyName
 var serverName: String = "" setget toss, getServerName
 const MAX_PLAYERS: int = 20
-var listConnections: Dictionary = {} # Only lists playing connections, dedicated server is not here
+var listConnections: Dictionary = {} # Connected players; dedicated server is not listed here
+var lobbyOwnerId: int = -1 # Player allowed to control the lobby; server remains authoritative
 
 # Variables used to sync data between clients and server on a regular basis
 var broadcastDataQueue: Array = []
@@ -26,6 +27,20 @@ func _ready() -> void:
 	get_tree().connect("connected_to_server", self, "connectedOK")
 	get_tree().connect("connection_failed", self, "connectedFail")
 	get_tree().connect("server_disconnected", self, "disconnectedFromServer")
+	_startDedicatedFromCommandLine()
+
+func _startDedicatedFromCommandLine() -> void:
+	var args: PoolStringArray = OS.get_cmdline_args()
+	if not args.has("--incognito-server"):
+		return
+	var port: int = 46690
+	var name: String = "INCOGNITO Dedicated Server"
+	for arg in args:
+		if arg.begins_with("--port="):
+			port = int(arg.substr(7, arg.length() - 7))
+		elif arg.begins_with("--name="):
+			name = arg.substr(7, arg.length() - 7)
+	call_deferred("createDedicated", port, name)
 
 func _process(delta: float) -> void:
 	if not TransitionHandler.isPlaying():
@@ -88,6 +103,9 @@ func isClientServer() -> bool:
 func isClient() -> bool:
 	return isConnectionType(ConnectionTypes.CLIENT)
 
+func isLobbyOwner() -> bool:
+	return isClient() and lobbyOwnerId == getMyId()
+
 func isConnectionType(type: int) -> bool:
 	return connectionType == type
 
@@ -113,11 +131,18 @@ func connectedOK() -> void:
 	TransitionHandler.loadGameScene()
 
 func connectedFail() -> void:
-	print_debug("Connection failed")
-	assert(false, "Not implemented yet")
+	printerr("INCOGNITO: connection to the dedicated server failed")
+	get_tree().network_peer = null
+	connectionType = ConnectionTypes.LOCAL
+	lobbyOwnerId = -1
 
 func disconnectedFromServer() -> void:
-	assert(false, "Not implemented yet")
+	printerr("INCOGNITO: dedicated server disconnected")
+	get_tree().network_peer = null
+	connectionType = ConnectionTypes.LOCAL
+	lobbyOwnerId = -1
+	listConnections.clear()
+	TransitionHandler.showMainMenu()
 
 puppet func receiveBulkPlayerData(connections: Dictionary) -> void:
 	print_debug("Receiving data from server: ", connections)
@@ -190,23 +215,13 @@ puppet func _receiveAllGameData(positions: Dictionary, gameData: Array) -> void:
 
 # -------------- Server side code --------------
 
-func createGame(portNumber: int, playerName: String) -> void:
-	print_debug("port: ", portNumber)
-	## Initialize Godot networking
-	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
-	peer.create_server(portNumber, MAX_PLAYERS)
-	get_tree().network_peer = peer
-	get_tree().connect("network_peer_connected", self, "connectedNewPlayer")
-	get_tree().connect("network_peer_disconnected", self, "disconnectedPlayer")
-	connectionType = ConnectionTypes.CLIENT_SERVER
-	## Save data in globals
-	listConnections[1] = playerName
-	myName = playerName
-	serverName = playerName + "'s Server"
-	## Load the game scene
-	TransitionHandler.loadGameScene()
+func createGame(serverAddress: String, portNumber: int, playerName: String) -> void:
+	# Creating a lobby never opens a local ENet server. The player connects to
+	# the dedicated INCOGNITO server and becomes its logical lobby owner.
+	joinGame(serverAddress, portNumber, playerName)
 
 func createDedicated(portNumber: int, srvName: String) -> void:
+	lobbyOwnerId = -1
 	## Initialize Godot networking
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.create_server(portNumber, MAX_PLAYERS)
@@ -224,7 +239,15 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	print_debug("new player joined ", newPlayerName)
 	## Verify sender and save data
 	var senderId: int = get_tree().get_rpc_sender_id()
-	listConnections[senderId] = newPlayerName
+	if not isDedicatedServer() or not listConnections.has(senderId):
+		return
+	if not listConnections.has(senderId):
+		listConnections[senderId] = newPlayerName
+	else:
+		listConnections[senderId] = newPlayerName
+	if lobbyOwnerId == -1:
+		lobbyOwnerId = senderId
+	rpc("setLobbyOwner", lobbyOwnerId)
 	#print_debug(listConnections)
 	rpc_id(senderId, "setServerName", serverName) ## Send server name
 	## Send all player data to new player
@@ -238,7 +261,8 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	gameScene.addCharacter(characterRes)
 
 func connectedNewPlayer(id: int) -> void:
-	pass
+	if len(listConnections) >= MAX_PLAYERS:
+		get_tree().network_peer.disconnect_peer(id)
 
 # handling of disconnection for clients
 puppet func disconnectPlayer(id: int) -> void:
@@ -249,6 +273,13 @@ func disconnectedPlayer(id: int) -> void:
 	#print_debug("connections server: removing character", id)
 	rpc("disconnectPlayer", id)
 	handleDisconnect(id)
+	if id == lobbyOwnerId:
+		lobbyOwnerId = -1
+		var remainingPlayers: Array = listConnections.keys()
+		remainingPlayers.sort()
+		if remainingPlayers.size() > 0:
+			lobbyOwnerId = int(remainingPlayers[0])
+		rpc("setLobbyOwner", lobbyOwnerId)
 
 ## this function actually removes the player and stuff
 func handleDisconnect(id:int) -> void:
@@ -257,6 +288,22 @@ func handleDisconnect(id:int) -> void:
 	characterResource.disconnected() ## call this function on the player to handle in-game reprocussions
 	## remove character's node and resource
 	Characters.removeCharacterResource(id)
+
+puppet func setLobbyOwner(ownerId: int) -> void:
+	lobbyOwnerId = ownerId
+	if TransitionHandler.gameScene != null and TransitionHandler.gameScene.hudNode != null:
+		TransitionHandler.gameScene.hudNode.showStartButton(isServer() or isLobbyOwner())
+
+func requestLobbyAction() -> void:
+	if isLobbyOwner():
+		rpc_id(1, "requestLobbyActionServer")
+
+master func requestLobbyActionServer() -> void:
+	var senderId: int = get_tree().get_rpc_sender_id()
+	if senderId != lobbyOwnerId or not isDedicatedServer():
+		return
+	if TransitionHandler.getCurrentState() == TransitionHandler.States.LOBBY or TransitionHandler.getCurrentState() == TransitionHandler.States.MAP:
+		TransitionHandler.changeMap()
 
 func allowNewConnections(switch: bool) -> void:
 	get_tree().refuse_new_network_connections = not switch
