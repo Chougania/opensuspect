@@ -35,7 +35,7 @@ export (NodePath) var background_path
 export (float) var background_distance := 4096
 
 # The scene of the object that will be spawned
-onready var object_to_spawn: PackedScene = load(object_to_spawn_path)
+var object_to_spawn: PackedScene = null
 # The background which will be used to blend objects
 onready var background: Node = get_node(background_path)
 
@@ -43,6 +43,12 @@ onready var background: Node = get_node(background_path)
 var scroll_speeds: Array = []
 
 func _ready() -> void:
+	if Connections.isDedicatedServer():
+		return
+	object_to_spawn = load(object_to_spawn_path)
+	if object_to_spawn == null:
+		printerr("INCOGNITO: unable to load lobby background object: ", object_to_spawn_path)
+		return
 	scroll_target += global_position
 	var temp_instance: IPoolable = object_to_spawn.instance()
 	pool_manager.create_pool("MovingObjects", temp_instance, pool_size)
@@ -56,6 +62,8 @@ func _ready() -> void:
 	_reset_spawn_timer()
 
 func _physics_process(delta: float) -> void:
+	if Connections.isDedicatedServer():
+		return
 	var spawned_objects: Array = pool_manager.get_spawned_objects()
 	for object in spawned_objects:
 		var index: int = spawned_objects.find(object)
@@ -98,5 +106,7 @@ func _reset_spawn_timer() -> void:
 	spawn_timer.start()
 
 func _on_SpawnTimer_timeout() -> void:
+	if Connections.isDedicatedServer():
+		return
 	_spawn_object(global_position)
 	_reset_spawn_timer()

@@ -1,0 +1,25 @@
+[Unit]
+Description=INCOGNITO multi-room lobby manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chougan2
+WorkingDirectory=/home/chougan2/INCOGNITO
+Environment=INCOGNITO_LOBBY_HOST=0.0.0.0
+Environment=INCOGNITO_LOBBY_PORT=12501
+Environment=INCOGNITO_GAME_HOST=incognito-game.duckdns.org
+Environment=INCOGNITO_GAME_PORT_BASE=12600
+Environment=INCOGNITO_GAME_PORT_COUNT=50
+Environment=INCOGNITO_MAX_ROOMS=20
+Environment=INCOGNITO_SERVER_BIN=/home/chougan2/godot-server-arm64/bin/godot_server.x11.opt.64
+Environment=INCOGNITO_MAIN_PACK=/home/chougan2/INCOGNITO/INCOGNITO.pck
+ExecStart=/usr/bin/python3 /home/chougan2/INCOGNITO/lobby_manager.py
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

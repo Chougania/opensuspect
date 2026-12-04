@@ -31,6 +31,8 @@ func _ready() -> void:
 	nameLabel.text = _characterResource.characterName
 
 func _process(delta: float) -> void:
+	if Connections.isDedicatedServer():
+		return
 	if fading:
 		_modulate_fade(delta)
 

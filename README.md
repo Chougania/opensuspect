@@ -1,7 +1,7 @@
-# OpenSuspect
+# INCOGNITO
 
 *One amongst us is not like the rest*<br/>
-OpenSuspect is an open source online social deduction game, like mafia.<br/>
+INCOGNITO is an open source online social deduction game, like mafia.<br/>
 OpenSuspect aims to be easily modifiable, however, our first maps and themes are going to be focused around the cold war.<br/>
 It uses the [`Godot Engine`](https://godotengine.org/).<br/>
 This project is in *very early stage* development. However, see [this](https://github.com/opensuspect/opensuspect/wiki/Playtesting) guide for early playtesting.<br/>
@@ -10,7 +10,7 @@ Interested to get involved? We'd love to hear from you. Check out the [contribut
 OpenSuspect is licensed under the GNU GPL v3 (see LICENSE.txt)
 
 ## About the project
-The OpenSuspect project is a team endevour of many volunteers. Our members work on the project in their spare time, often after work or school, so we don't have a rushed development schedule. Many of us regard the project as valuable experience in not just software development but also in team work. Our most important goals during development:
+The INCOGNITO project is a team endevour of many volunteers. Our members work on the project in their spare time, often after work or school, so we don't have a rushed development schedule. Many of us regard the project as valuable experience in not just software development but also in team work. Our most important goals during development:
 * Supportive community
 * Openness
 * Keeping extensibiliy in mind
@@ -62,3 +62,19 @@ For the management of the development, we have 3 milestones that we are tracking
 
 ### Implementation of our goals
 The exact way the abovementioned goals would be reached is part of the ongoing discussion in the community. Some points have been finalized, some are still being debated.
+
+
+## Dedicated server (Raspberry Pi / Linux)
+
+The game can be hosted by a separate Godot dedicated-server process. The player who creates a lobby connects as a normal client; the dedicated server remains authoritative, and the first player in a lobby becomes its owner (the owner can start/return to the lobby). If the owner disconnects, ownership is transferred to the next connected player.
+
+Example command on a Linux server (UDP port 46690):
+
+```bash
+./server.x86_64 --no-window --incognito-server --port=46690 --name=INCOGNITO
+```
+
+Clients choose **Create Game** and enter `server-address:46690`; **Join Game** uses the same address format. The server requires the matching Linux export of the project and the UDP port must be reachable by clients. The repository currently defines an x86_64 Linux export preset. A Raspberry Pi 5 running 64-bit Debian is ARM64, so export it with a matching ARM64 Godot 3 template/build before running it there; the ENet/GDScript server code itself is platform-independent.
+
+
+**Current scope:** this dedicated server hosts one shared game session/lobby. Separate simultaneous private rooms per lobby owner are not implemented in this first networking pass.
