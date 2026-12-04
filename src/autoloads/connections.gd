@@ -7,9 +7,9 @@ enum ConnectionTypes {
 	CLIENT				# Client only, remote server
 }
 
-var connectionType: int = ConnectionTypes.LOCAL setget toss, getConnectionType
-var myName: String = "" setget toss, getMyName
-var serverName: String = "" setget toss, getServerName
+var connectionType: int = ConnectionTypes.LOCAL
+var myName: String = ""
+var serverName: String = ""
 const MAX_PLAYERS: int = 20
 var listConnections: Dictionary = {} # Connected players; dedicated server is not listed here
 var lobbyOwnerId: int = -1 # Player allowed to control the lobby; server remains authoritative
@@ -59,9 +59,6 @@ func _process(delta: float) -> void:
 	else:
 		assert(false, "Unreachable")
 
-func toss(_newValue) -> void:
-	pass
-
 func getConnectionType() -> int:
 	return connectionType
 
@@ -97,21 +94,26 @@ func isConnectionType(type: int) -> bool:
 
 # -------------- Client side code --------------
 
-func joinGame(serverName: String, portNumber: int, playerName: String) -> void:
+func joinGame(serverAddress: String, portNumber: int, playerName: String) -> void:
+	if playerName.strip_edges() == "" or portNumber < 1 or portNumber > 65535:
+		printerr("INCOGNITO: invalid player name or server port")
+		return
+	if get_tree().network_peer != null:
+		get_tree().network_peer = null
+	listConnections.clear()
+	lobbyOwnerId = -1
 	## Initialize Godot networking
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
-	var error: int = peer.create_client(serverName, portNumber)
+	var error: int = peer.create_client(serverAddress, portNumber)
 	if error != OK:
-		printerr("INCOGNITO: unable to start client connection, error ", error)
+		printerr("INCOGNITO: unable to start client connection to %s:%d, error %d" % [serverAddress, portNumber, error])
 		return
 	get_tree().network_peer = peer
-	var id: int = get_tree().get_network_peer().get_unique_id()
 	## Save data in globals
 	connectionType = ConnectionTypes.CLIENT
 	myName = playerName
 	#print_debug("Client_id is ", id)
-	listConnections[id] = myName
-
+	
 func connectedOK() -> void:
 	print_debug("Connected")
 	## Send own data to server
@@ -250,7 +252,14 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	var senderId: int = get_tree().get_rpc_sender_id()
 	if not isDedicatedServer() or senderId <= 1:
 		return
-	listConnections[senderId] = newPlayerName
+	var cleanName: String = newPlayerName.strip_edges()
+	if cleanName == "" or cleanName.length() > 20 or listConnections.has(senderId):
+		get_tree().network_peer.disconnect_peer(senderId)
+		return
+	if listConnections.size() >= MAX_PLAYERS:
+		get_tree().network_peer.disconnect_peer(senderId)
+		return
+	listConnections[senderId] = cleanName
 	if lobbyOwnerId == -1:
 		lobbyOwnerId = senderId
 	rpc("setLobbyOwner", lobbyOwnerId)
@@ -259,11 +268,11 @@ master func receiveNewPlayerData(newPlayerName: String) -> void:
 	## Send all player data to new player
 	rpc_id(senderId, "receiveBulkPlayerData", listConnections)
 	## Send new player data to all players
-	rpc("receivePlayerData", senderId, newPlayerName)
+	rpc("receivePlayerData", senderId, cleanName)
 	## Add a character to the map 
 	var gameScene: Node = TransitionHandler.gameScene
 	var characterRes: CharacterResource
-	characterRes = Characters.createCharacter(senderId, newPlayerName)
+	characterRes = Characters.createCharacter(senderId, cleanName)
 	gameScene.addCharacter(characterRes)
 	## Refresh lobby roles after every new player joins.
 	gameScene.teamRoleAssignment(true)
@@ -290,11 +299,13 @@ func disconnectedPlayer(id: int) -> void:
 		rpc("setLobbyOwner", lobbyOwnerId)
 
 ## this function actually removes the player and stuff
-func handleDisconnect(id:int) -> void:
+func handleDisconnect(id: int) -> void:
 	listConnections.erase(id)
+	# A peer may disconnect before completing the player-data handshake.
+	if not Characters.getCharacterResources().has(id):
+		return
 	var characterResource: CharacterResource = Characters.getCharacterResource(id)
-	characterResource.disconnected() ## call this function on the player to handle in-game reprocussions
-	## remove character's node and resource
+	characterResource.disconnected()
 	Characters.removeCharacterResource(id)
 
 puppet func setLobbyOwner(ownerId: int) -> void:
