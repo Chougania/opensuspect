@@ -23,7 +23,7 @@ var roomCodeDialog: AcceptDialog
 func _ready() -> void:
 	character.setOutline(Color("#E6E2DD"))
 	roomCodeDialog = AcceptDialog.new()
-	roomCodeDialog.window_title = "Room created"
+	roomCodeDialog.window_title = "Lobby privé"
 	add_child(roomCodeDialog)
 	lobbyRequest = HTTPRequest.new()
 	lobbyRequest.name = "LobbyRequest"
@@ -123,16 +123,14 @@ func joinGame() -> void:
 
 func createGame() -> void:
 	var playerName = $Create/Name.text.strip_edges()
-	var roomName = $Create/RoomName.text.strip_edges()
 	if playerName == "":
 		_set_status("Enter your player name.")
 		return
-	if roomName == "":
-		roomName = playerName + "'s game"
+	var lobbyName = "Lobby de " + playerName
 	pending_action = "create"
-	_set_status("Creating your room on the Raspberry Pi...")
+	_set_status("Creating your lobby on the Raspberry Pi...")
 	_request_json("/api/rooms", HTTPClient.METHOD_POST, {
-		"name": roomName,
+		"name": lobbyName,
 		"public": $Create/Public.is_pressed()
 	})
 
@@ -154,16 +152,20 @@ func _on_lobby_request_completed(result: int, response_code: int, _headers: Pool
 		return
 	match action:
 		"create":
-			var roomName = str(data.get("name", "INCOGNITO"))
 			var code = str(data.get("code", ""))
 			var host = str(data.get("host", DEFAULT_GAME_HOST))
 			var port = int(data.get("port", 0))
+			var lobbyName = str(data.get("name", "Lobby INCOGNITO"))
+			var isPublic = bool(data.get("public", true))
 			if code == "" or port < 1:
 				_set_status("The lobby service returned incomplete room details.")
 				return
-			_set_status("Room created. Connecting...")
-			roomCodeDialog.dialog_text = "Your room is ready!\n\nAccess code: %s\n\nYou will join as the host (player 1)." % code
-			roomCodeDialog.popup_centered()
+			if isPublic:
+				_set_status(lobbyName + " créé. Connexion en cours...")
+			else:
+				_set_status(lobbyName + " privé créé. Code : " + code)
+				roomCodeDialog.dialog_text = lobbyName + " est prêt !\n\nCode d'accès : %s\n\nCommunique ce code à tes amis. Tu vas rejoindre le lobby comme joueur n°1." % code
+				roomCodeDialog.popup_centered()
 			print("INCOGNITO ROOM CODE: ", code)
 			Connections.joinGame(host, port, $Create/Name.text.strip_edges())
 		"join_code":
