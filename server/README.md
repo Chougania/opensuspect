@@ -49,4 +49,4 @@ The hostname `incognito-game.duckdns.org` must resolve to the public IP. DuckDNS
 - `GET /api/rooms/CODE` — room lookup
 - `POST /api/rooms` with JSON `{"name":"Room name","public":true}` — starts a dedicated Godot process and returns `code`, `host`, `port`.
 
-The current game client has not yet been wired to this HTTP API. Until that client integration is implemented, create/join/public-room buttons in the Windows client will not use the directory. Do not treat this server-side addition alone as a finished matchmaking release.
+The Godot 3.5 main menu now calls this API to create rooms, join by six-character code, and list public rooms. The room creator automatically connects to the new instance; the existing server-side first-player logic makes that player the lobby owner. The public list currently shows room names, codes and maximum capacity; live player counts are not yet reported by each game process.
