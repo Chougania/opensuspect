@@ -46,15 +46,15 @@ func getRandomOfEach(directories: Dictionary, types: Array) -> Dictionary:
 func formatString(value: String) -> String:
 	var regex = RegEx.new()
 	regex.compile(SPECIAL_CHARS)
-	for match in regex.search_all(value):
-		value = value.replace(match.get_string(), "_")
+	for regex_match in regex.search_all(value):
+		value = value.replace(regex_match.get_string(), "_")
 	return value
 
 func cleanString(value: String) -> String:
 	var regex = RegEx.new()
 	regex.compile(SPECIAL_CHARS)
-	for match in regex.search_all(value):
-		value = value.replace(match.get_string(), "")
+	for regex_match in regex.search_all(value):
+		value = value.replace(regex_match.get_string(), "")
 	return value
 
 # --Private Functions--
