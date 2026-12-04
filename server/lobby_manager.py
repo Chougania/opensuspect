@@ -170,6 +170,11 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as exc:
                 self._send(503, {"error": "server_start_failed", "detail": str(exc)})
                 return
+            # Give Godot a moment to initialize ENet before returning the room.
+            time.sleep(1.0)
+            if process.poll() is not None:
+                self._send(503, {"error": "game_server_failed_to_start"})
+                return
             ROOMS[code] = {
                 "name": name, "port": port, "public": public,
                 "process": process, "created": time.time(),
