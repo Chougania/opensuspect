@@ -161,12 +161,14 @@ class Handler(BaseHTTPRequestHandler):
                 "--incognito-server", "--port=%d" % port,
                 "--name=" + name,
             ]
+            log_path = Path(MAIN_PACK).parent / ("room-%s.log" % code)
             try:
-                process = subprocess.Popen(
-                    command, stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                )
+                with open(str(log_path), "ab", buffering=0) as log_file:
+                    process = subprocess.Popen(
+                        command, stdin=subprocess.DEVNULL,
+                        stdout=log_file, stderr=subprocess.STDOUT,
+                        start_new_session=True,
+                    )
             except OSError as exc:
                 self._send(503, {"error": "server_start_failed", "detail": str(exc)})
                 return
