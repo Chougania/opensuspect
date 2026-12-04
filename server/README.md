@@ -10,6 +10,7 @@ This branch adds the first server-side building block for simultaneous rooms.
 - Room UDP ports are allocated from 12600-12649.
 - Room codes are six characters; public rooms appear in GET /api/rooms.
 - A room is removed from the directory when its process exits.
+- Each game process writes a diagnostic log to `/home/chougan2/INCOGNITO/room-CODE.log`.
 - The manager starts with a maximum of 20 rooms; each Godot process currently accepts up to 20 players.
 
 This process isolation is intentional: the current Godot game uses global autoloads and a single SceneTree. Running multiple rooms inside one process would mix player state unless the game were refactored around per-room instances.
