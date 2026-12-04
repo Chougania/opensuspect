@@ -123,9 +123,18 @@ func connectedOK() -> void:
 
 func connectedFail() -> void:
 	printerr("INCOGNITO: connection to the dedicated server failed")
-	get_tree().network_peer = null
+	# Do not free the ENet peer while SceneTree is still emitting
+	# the connection_failed signal. Defer cleanup to the idle frame.
+	call_deferred("_cleanupFailedConnection")
+
+func _cleanupFailedConnection() -> void:
+	if get_tree().network_peer != null:
+		get_tree().network_peer = null
 	connectionType = ConnectionTypes.LOCAL
 	lobbyOwnerId = -1
+	listConnections.clear()
+	sendToServerQueue.clear()
+	broadcastDataQueue.clear()
 
 func disconnectedFromServer() -> void:
 	printerr("INCOGNITO: dedicated server disconnected")
