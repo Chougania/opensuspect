@@ -190,10 +190,9 @@ func _render_public_games(rooms: Array) -> void:
 		var row = HBoxContainer.new()
 		var label = Label.new()
 		label.size_flags_horizontal = SIZE_EXPAND_FILL
-		label.text = "%s   [%s]   %s/%s" % [
+		label.text = "%s   [%s]   up to %s players" % [
 			str(room.get("name", "INCOGNITO")),
 			str(room.get("code", "------")),
-			str(room.get("players", "?")),
 			str(room.get("players_max", 20))
 		]
 		row.add_child(label)
