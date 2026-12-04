@@ -18,9 +18,13 @@ onready var publicGamesMenu: Control = $PublicGames
 onready var character = $MainMenu/CenterCharacter/MenuCharacter
 onready var infoLabel: Label = $Bottom/HBox/Info
 var lobbyRequest: HTTPRequest
+var roomCodeDialog: AcceptDialog
 
 func _ready() -> void:
 	character.setOutline(Color("#E6E2DD"))
+	roomCodeDialog = AcceptDialog.new()
+	roomCodeDialog.window_title = "Room created"
+	add_child(roomCodeDialog)
 	lobbyRequest = HTTPRequest.new()
 	lobbyRequest.name = "LobbyRequest"
 	add_child(lobbyRequest)
@@ -157,7 +161,9 @@ func _on_lobby_request_completed(result: int, response_code: int, _headers: Pool
 			if code == "" or port < 1:
 				_set_status("The lobby service returned incomplete room details.")
 				return
-			_set_status("Room %s created. Access code: %s" % [roomName, code])
+			_set_status("Room created. Connecting...")
+			roomCodeDialog.dialog_text = "Your room is ready!\n\nAccess code: %s\n\nYou will join as the host (player 1)." % code
+			roomCodeDialog.popup_centered()
 			print("INCOGNITO ROOM CODE: ", code)
 			Connections.joinGame(host, port, $Create/Name.text.strip_edges())
 		"join_code":
