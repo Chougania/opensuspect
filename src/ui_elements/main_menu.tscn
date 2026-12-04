@@ -183,7 +183,7 @@ margin_top = 216.0
 margin_right = 527.0
 margin_bottom = 316.0
 theme = ExtResource( 1 )
-placeholder_text = "Server Address"
+placeholder_text = "Server address:port or 6-character room code"
 
 [node name="HBoxContainer" type="HBoxContainer" parent="Join"]
 margin_top = 332.0
