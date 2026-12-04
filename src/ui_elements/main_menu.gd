@@ -103,7 +103,7 @@ func joinGame() -> void:
 	if playerName == "" or address == "":
 		_set_status("Enter your player name and a server address or room code.")
 		return
-	if address.length() == 6 and address.is_valid_identifier():
+	if address.length() == 6:
 		pending_action = "join_code"
 		_request_json("/api/rooms/" + address.to_upper(), HTTPClient.METHOD_GET)
 		return
@@ -194,7 +194,7 @@ func _render_public_games(rooms: Array) -> void:
 			str(room.get("name", "INCOGNITO")),
 			str(room.get("code", "------")),
 			str(room.get("players", "?")),
-			str(room.get("players_max", MAX_PLAYERS))
+			str(room.get("players_max", 20))
 		]
 		row.add_child(label)
 		var joinButton = Button.new()
